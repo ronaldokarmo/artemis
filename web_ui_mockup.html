@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Artemis Test Automation Pipeline - Web UI Mockup</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        .tab-active { border-bottom: 3px solid #6366f1; color: #6366f1; }
+        .tab-inactive { color: #6b7280; border-bottom: 3px solid transparent; }
+        .tab-inactive:hover { color: #374151; background: #f9fafb; }
+        .skeleton { background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
+        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+        .log-line { font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6; }
+        .log-info { color: #3b82f6; }
+        .log-success { color: #22c55e; }
+        .log-error { color: #ef4444; }
+        .log-warn { color: #f59e0b; }
+        .device-card { transition: all 0.2s; }
+        .device-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.1); }
+        .device-card.selected { border-color: #6366f1; box-shadow: 0 0 0 2px #6366f1; }
+        .step-badge { font-size: 10px; padding: 2px 6px; border-radius: 9999px; }
+        .step-tap { background: #dbeafe; color: #1e40af; }
+        .step-input { background: #fef3c7; color: #92400e; }
+        .step-assert { background: #dcfce7; color: #166534; }
+        .step-swipe { background: #fce7f3; color: #9d174d; }
+        .step-wait { background: #e0e7ff; color: #3730a3; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-gray-900">Artemis Test Automation Pipeline</h1>
+                    <p class="text-xs text-gray-500">ARTEMIS • Mobile • Web • API</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="text-sm text-gray-500">v1.0.0-beta</span>
+                <button onclick="openScenarioModal()" class="px-3 py-1.5 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    Novo Cenário
+                </button>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <nav class="flex border-b border-gray-200 px-4" id="tabs">
+            <button class="tab-active px-4 py-3 font-medium text-sm flex items-center gap-2" data-tab="scenarios" onclick="switchTab('scenarios')">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                Cenários
+            </button>
+            <button class="tab-inactive px-4 py-3 font-medium text-sm flex items-center gap-2" data-tab="execution" onclick="switchTab('execution')">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                Execução
+            </button>
+            <button class="tab-inactive px-4 py-3 font-medium text-sm flex items-center gap-2" data-tab="dashboard" onclick="switchTab('dashboard')">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                Dashboard
+            </button>
+            <button class="tab-inactive px-4 py-3 font-medium text-sm flex items-center gap-2" data-tab="devices" onclick="switchTab('devices')">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                Devices
+            </button>
+        </nav>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6">
+        <!-- ABA 1: CENÁRIOS -->
+        <section id="panel-scenarios" class="tab-panel">
+            <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <h2 class="text-2xl font-bold text-gray-900">Cenários de Teste</h2>
+                <button onclick="openScenarioModal()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    Criar Cenário
+                </button>
+            </div>
+
+            <!-- Filtros -->
+            <div class="bg-white rounded-xl border border-gray-200 p-4 mb-6 flex flex-wrap gap-4">
+                <div class="flex-1 min-w-[200px]">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Buscar</label>
+                    <input type="text" placeholder="Filtrar por nome, tag, framework..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div class="min-w-[150px]">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Framework</label>
+                    <select class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        <option>Todos</option>
+                        <option>Appium Python</option>
+                        <option>Robot Framework</option>
+                        <option>Espresso Kotlin</option>
+                        <option>Pytest-BDD</option>
+                        <option>Playwright (Web)</option>
+                        <option>REST Assured (API)</option>
+                    </select>
+                </div>
+                <div class="min-w-[150px]">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Target</label>
+                    <select class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        <option>Todos</option>
+                        <option>📱 Mobile</option>
+                        <option>🌐 Web</option>
+                        <option>🔌 API</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Lista de Cenários -->
+            <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                <table class="w-full">
+                    <thead class="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Cenário</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Target</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Framework</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Última Execução</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Status</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200" id="scenarios-tbody">
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Paginação -->
+            <div class="flex items-center justify-between mt-4 text-sm text-gray-500">
+                <span id="pagination-info">Mostrando 1 a 4 de 12 cenários</span>
+                <nav class="flex gap-1">
+                    <button class="px-3 py-1.5 border border-gray-300 rounded-lg disabled:opacity-50" disabled>Anterior</button>
+                    <button class="px-3 py-1.5 bg-indigo-600 text-white rounded-lg">1</button>
+                    <button class="px-3 py-1.5 border border-gray-300 rounded-lg">2</button>
+                    <button class="px-3 py-1.5 border border-gray-300 rounded-lg">3</button>
+                    <button class="px-3 py-1.5 border border-gray-300 rounded-lg">Próximo</button>
+                </nav>
+            </div>
+        </section>
+
+        <!-- ABA 2: EXECUÇÃO -->
+        <section id="panel-execution" class="tab-panel hidden">
+            <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <h2 class="text-2xl font-bold text-gray-900">Executar Teste</h2>
+            </div>
+
+            <div class="grid lg:grid-cols-3 gap-6">
+                <!-- Painel Esquerdo: Configuração -->
+                <div class="lg:col-span-1 space-y-6">
+                    <!-- Seleção de Cenário -->
+                    <div class="bg-white rounded-xl border border-gray-200 p-6">
+                        <h3 class="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                            Cenário
+                        </h3>
+                        <div class="space-y-3">
+                            <select id="scenario-select" onchange="onScenarioChange()" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">Selecione um cenário...</option>
+                                <option value="1" data-target="mobile" data-framework="appium">Login BankingApp - Credenciais Válidas</option>
+                                <option value="2" data-target="mobile" data-framework="robot">Ver Saldo Conta Corrente</option>
+                                <option value="3" data-target="api" data-framework="rest">API - Criar Usuário</option>
+                                <option value="4" data-target="web" data-framework="playwright">Web - Checkout E-commerce</option>
+                            </select>
+
+                            <div id="scenario-preview" class="hidden p-3 bg-gray-50 rounded-lg text-sm">
+                                <div class="font-medium text-gray-900 mb-1">Preview do Cenário</div>
+                                <pre class="text-gray-600 whitespace-pre-wrap" id="scenario-text"></pre>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Seleção de Device -->
+                    <div class="bg-white rounded-xl border border-gray-200 p-6">
+                        <h3 class="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                            Device / Ambiente
+                        </h3>
+                        <div class="space-y-3" id="device-list">
+                            <label class="device-card p-4 border-2 border-gray-200 rounded-xl cursor-pointer flex items-center gap-3 selected" data-device="emulator-5554" onclick="selectDevice(this)">
+                                <input type="radio" name="device" value="emulator-5554" checked class="sr-only">
+                                <div class="w-12 h-20 bg-gray-100 rounded-lg flex items-center justify-center">
+                                    <svg class="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20"><path d="M8.433 7.418c-.155-.103-.346-.196-.548-.27a21.68 21.68 0 013.244-3.672c.096-.054.186-.097.27-.123a20.108 20.108 0 013.527 0c.083.026.173.069.27.123a21.68 21.68 0 013.244 3.672c-.202.074-.393.167-.548.27a2.105 2.105 0 01-.43.885 2.862 2.862 0 01-.014.772V17a.75.75 0 01-.75.75H4.75a.75.75 0 01-.75-.75v-7.53a2.862 2.862 0 01-.014-.772 2.105 2.105 0 01-.43-.885z"/><path d="M13.75 11a.75.75 0 01.75-.75h2.5a.75.75 0 010 1.5h-2.5a.75.75 0 01-.75-.75z"/></svg>
+                                </div>
+                                <div>
+                                    <div class="font-medium text-gray-900">emulator-5554</div>
+                                    <div class="text-sm text-gray-500">Android 14 • Pixel 7 • Online</div>
+                                </div>
+                            </label>
+                            <label class="device-card p-4 border-2 border-gray-200 rounded-xl cursor-pointer flex items-center gap-3" data-device="RZ8M80XXXX" onclick="selectDevice(this)">
+                                <input type="radio" name="device" value="RZ8M80XXXX" class="sr-only">
+                                <div class="w-12 h-20 bg-gray-100 rounded-lg flex items-center justify-center">
+                                    <svg class="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20"><path d="M8.433 7.418c-.155-.103-.346-.196-.548-.27a21.68 21.68 0 013.244-3.672c.096-.054.186-.097.27-.123a20.108 20.108 0 013.527 0c.083.026.173.069.27.123a21.68 21.68 0 013.244 3.672c-.202.074-.393.167-.548.27a2.105 2.105 0 01-.43.885 2.862 2.862 0 01-.014.772V17a.75.75 0 01-.75.75H4.75a.75.75 0 01-.75-.75v-7.53a2.862 2.862 0 01-.014-.772 2.105 2.105 0 01-.43-.885z"/><path d="M13.75 11a.75.75 0 01.75-.75h2.5a.75.75 0 010 1.5h-2.5a.75.75 0 01-.75-.75z"/></svg>
+                                </div>
+                                <div>
+                                    <div class="font-medium text-gray-900">RZ8M80XXXX</div>
+                                    <div class="text-sm text-gray-500">Android 13 • Galaxy S23 • USB</div>
+                                </div>
+                            </label>
+                            <label class="device-card p-4 border-2 border-gray-200 rounded-xl cursor-pointer flex items-center gap-3" data-device="web-chromium" onclick="selectDevice(this)">
+                                <input type="radio" name="device" value="web-chromium" class="sr-only">
+                                <div class="w-12 h-20 bg-gray-100 rounded-lg flex items-center justify-center">
+                                    <svg class="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20"><path d="M3.707 2.293a1 1 0 00-1.414 1.414l14 14a1 1 0 001.414-1.414l-1.473-1.473a9 9 0 00-12.728-12.728l-1.473-1.473zM14.707 8.293a1 1 0 00-1.414-1.414l-6.364 6.364a1 1 0 000 1.414l4.268 4.268a1 1 0 001.414 0l6.364-6.364a1 1 0 000-1.414l-4.268-4.268z"/></svg>
+                                </div>
+                                <div>
+                                    <div class="font-medium text-gray-900">Chromium (Web)</div>
+                                    <div class="text-sm text-gray-500">Headless • 1920x1080</div>
+                                </div>
+                            </label>
+                            <label class="device-card p-4 border-2 border-gray-200 rounded-xl cursor-pointer flex items-center gap-3" data-device="api-local" onclick="selectDevice(this)">
+                                <input type="radio" name="device" value="api-local" class="sr-only">
+                                <div class="w-12 h-20 bg-gray-100 rounded-lg flex items-center justify-center">
+                                    <svg class="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20"><path d="M2 10.5a3.5 3.5 0 117 0 3.5 3.5 0 01-7 0zm9 0a3.5 3.5 0 117 0 3.5 3.5 0 01-7 0zm9 0a3.5 3.5 0 117 0 3.5 3.5 0 01-7 0z"/></svg>
+                                </div>
+                                <div>
+                                    <div class="font-medium text-gray-900">Localhost API</div>
+                                    <div class="text-sm text-gray-500">http://localhost:8080</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Opções Avançadas -->
+                    <div class="bg-white rounded-xl border border-gray-200 p-6">
+                        <h3 class="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            Opções
+                        </h3>
+                        <div class="space-y-4">
+                            <label class="flex items-center gap-3 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500" checked>
+                                <span class="text-sm text-gray-700">Capturar screenshots a cada passo</span>
+                            </label>
+                            <label class="flex items-center gap-3 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500" checked>
+                                <span class="text-sm text-gray-700">Gerar relatório HTML</span>
+                            </label>
+                            <label class="flex items-center gap-3 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                                <span class="text-sm text-gray-700">Gravar vídeo da execução</span>
+                            </label>
+                            <label class="flex items-center gap-3 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500" checked>
+                                <span class="text-sm text-gray-700">Atualizar dashboard automaticamente</span>
+                            </label>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Timeout (segundos)</label>
+                                <input type="number" value="60" min="10" max="300" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Painel Direito: Execução Ao Vivo -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Status Header -->
+                    <div class="bg-white rounded-xl border border-gray-200 p-6" id="execution-header">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900" id="exec-scenario-name">Selecione um cenário para começar</h3>
+                                <p class="text-sm text-gray-500 mt-1" id="exec-device-info">Device: — | Framework: —</p>
+                            </div>
+                            <button id="btn-start-execution" onclick="startExecution()" class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                Iniciar Execução
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="bg-white rounded-xl border border-gray-200 p-6 hidden" id="execution-progress">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <div class="font-medium text-gray-900" id="progress-step-name">Aguardando...</div>
+                                <div class="text-sm text-gray-500" id="progress-step-desc">—</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="font-mono text-lg font-semibold text-indigo-600" id="progress-percent">0%</div>
+                                <div class="text-sm text-gray-500" id="progress-timer">00:00</div>
+                            </div>
+                        </div>
+                        <div class="h-3 bg-gray-200 rounded-full overflow-hidden">
+                            <div class="h-full bg-indigo-600 rounded-full transition-all duration-300" id="progress-bar" style="width: 0%"></div>
+                        </div>
+                        <div class="flex justify-between text-xs text-gray-500 mt-2">
+                            <span id="progress-current">Passo 0</span>
+                            <span id="progress-total">de 0</span>
+                        </div>
+                    </div>
+
+                    <!-- Live Logs -->
+                    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                        <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+                            <h3 class="font-semibold text-gray-900 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                                Log da Execução
+                            </h3>
+                            <div class="flex items-center gap-2">
+                                <button onclick="clearLogs()" class="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100" title="Limpar"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>
+                                <button class="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100" title="Auto-scroll"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg></button>
+                            </div>
+                        </div>
+                        <div class="h-96 overflow-y-auto p-4 font-mono text-sm bg-gray-900 text-gray-100" id="execution-logs">
+                            <div class="text-gray-500 text-center py-20">
+                                <svg class="w-12 h-12 mx-auto text-gray-700 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                                <p>Selecione um cenário e device, depois clique em "Iniciar Execução"</p>
+                                <p class="text-xs mt-1">Os logs aparecerão aqui em tempo real</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Screenshots Preview -->
+                    <div class="bg-white rounded-xl border border-gray-200 hidden" id="screenshots-panel">
+                        <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+                            <h3 class="font-semibold text-gray-900 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                Evidências de Tela (Screenshots)
+                            </h3>
+                            <span class="text-sm text-gray-500" id="screenshot-count">0 capturas</span>
+                        </div>
+                        <div class="p-4 grid grid-cols-2 md:grid-cols-4 gap-4" id="screenshots-grid">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ABA 3: DASHBOARD -->
+        <section id="panel-dashboard" class="tab-panel hidden">
+            <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <h2 class="text-2xl font-bold text-gray-900">Dashboard de Qualidade</h2>
+                <div class="flex items-center gap-3">
+                    <select class="px-3 py-2 border border-gray-300 rounded-lg text-sm" id="dashboard-period">
+                        <option value="7">Últimos 7 dias</option>
+                        <option value="30" selected>Últimos 30 dias</option>
+                        <option value="90">Últimos 90 dias</option>
+                    </select>
+                    <button onclick="location.reload()" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        Atualizar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 mb-6">
+                <div class="bg-white rounded-xl border border-gray-200 p-5 stat-card">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Total Execuções</p>
+                            <p class="text-3xl font-bold text-indigo-600 mt-1" id="stat-total">156</p>
+                        </div>
+                        <div class="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                        </div>
+                    </div>
+                    <p class="text-xs text-green-600 mt-2 flex items-center gap-1">+12% vs mês anterior</p>
+                </div>
+                <div class="bg-white rounded-xl border border-gray-200 p-5 stat-card">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Passaram</p>
+                            <p class="text-3xl font-bold text-green-600 mt-1" id="stat-passed">142</p>
+                        </div>
+                        <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                    </div>
+                    <p class="text-xs text-green-600 mt-2">91.0% taxa de sucesso</p>
+                </div>
+                <div class="bg-white rounded-xl border border-gray-200 p-5 stat-card">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Falharam</p>
+                            <p class="text-3xl font-bold text-red-600 mt-1" id="stat-failed">14</p>
+                        </div>
+                        <div class="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m-2 2l2 2m-2-2l-2 2m-2-2l2-2"/></svg>
+                        </div>
+                    </div>
+                    <p class="text-xs text-red-600 mt-2">9.0% taxa de falha</p>
+                </div>
+                <div class="bg-white rounded-xl border border-gray-200 p-5 stat-card">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Duração Média</p>
+                            <p class="text-3xl font-bold text-purple-600 mt-1" id="stat-duration">4.2s</p>
+                        </div>
+                        <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">-0.3s vs semana passada</p>
+                </div>
+                <div class="bg-white rounded-xl border border-gray-200 p-5 stat-card">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Total Passos</p>
+                            <p class="text-3xl font-bold text-teal-600 mt-1" id="stat-steps">1.247</p>
+                        </div>
+                        <div class="w-12 h-12 bg-teal-100 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 002-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">Média 8 passos/teste</p>
+                </div>
+                <div class="bg-white rounded-xl border border-gray-200 p-5 stat-card">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Cenários Únicos</p>
+                            <p class="text-3xl font-bold text-orange-600 mt-1" id="stat-scenarios">23</p>
+                        </div>
+                        <div class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">4 mobile, 3 web, 2 api</p>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="grid lg:grid-cols-2 gap-6 mb-6">
+                <div class="bg-white rounded-xl border border-gray-200 p-6">
+                    <h3 class="font-semibold text-gray-900 mb-4">Tendência de Sucesso (30 dias)</h3>
+                    <div class="h-80">
+                        <canvas id="trend-chart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl border border-gray-200 p-6">
+                    <h3 class="font-semibold text-gray-900 mb-4">Duração Média por Dia</h3>
+                    <div class="h-80">
+                        <canvas id="duration-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Breakdown Tables -->
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                    <div class="px-6 py-4 border-b border-gray-200">
+                        <h3 class="font-semibold text-gray-900">Por Teste</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50 border-b border-gray-200">
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Teste</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Execuções</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Taxa</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Duração</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                <tr class="hover:bg-gray-50"><td class="px-4 py-3 font-medium">Login BankingApp</td><td class="px-4 py-3">42</td><td class="px-4 py-3"><span class="text-green-600 font-medium">100%</span></td><td class="px-4 py-3">3.1s</td></tr>
+                                <tr class="hover:bg-gray-50"><td class="px-4 py-3 font-medium">Ver Saldo</td><td class="px-4 py-3">38</td><td class="px-4 py-3"><span class="text-green-600 font-medium">97.4%</span></td><td class="px-4 py-3">2.8s</td></tr>
+                                <tr class="hover:bg-gray-50"><td class="px-4 py-3 font-medium">Checkout Web</td><td class="px-4 py-3">25</td><td class="px-4 py-3"><span class="text-red-600 font-medium">84.0%</span></td><td class="px-4 py-3">8.5s</td></tr>
+                                <tr class="hover:bg-gray-50"><td class="px-4 py-3 font-medium">API Criar Usuário</td><td class="px-4 py-3">18</td><td class="px-4 py-3"><span class="text-yellow-600 font-medium">—</span></td><td class="px-4 py-3">0.4s</td></tr>
+                                <tr class="hover:bg-gray-50"><td class="px-4 py-3 font-medium">Transferência PIX</td><td class="px-4 py-3">33</td><td class="px-4 py-3"><span class="text-green-600 font-medium">93.9%</span></td><td class="px-4 py-3">5.2s</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                    <div class="px-6 py-4 border-b border-gray-200">
+                        <h3 class="font-semibold text-gray-900">Execuções Recentes</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50 border-b border-gray-200">
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Teste</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Status</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Início</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Duração</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Relatório</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                <tr class="hover:bg-gray-50"><td class="px-4 py-3">Login BankingApp</td><td class="px-4 py-3"><span class="px-2 py-1 text-xs bg-green-50 text-green-700 rounded-full">PASSED</span></td><td class="px-4 py-3 text-sm text-gray-500">2 min atrás</td><td class="px-4 py-3">3.1s</td><td class="px-4 py-3"><button class="text-indigo-600 hover:underline text-sm">Ver</button></td></tr>
+                                <tr class="hover:bg-gray-50"><td class="px-4 py-3">Ver Saldo</td><td class="px-4 py-3"><span class="px-2 py-1 text-xs bg-green-50 text-green-700 rounded-full">PASSED</span></td><td class="px-4 py-3 text-sm text-gray-500">15 min atrás</td><td class="px-4 py-3">2.8s</td><td class="px-4 py-3"><button class="text-indigo-600 hover:underline text-sm">Ver</button></td></tr>
+                                <tr class="hover:bg-gray-50"><td class="px-4 py-3">Checkout Web</td><td class="px-4 py-3"><span class="px-2 py-1 text-xs bg-red-50 text-red-700 rounded-full">FAILED</span></td><td class="px-4 py-3 text-sm text-gray-500">1 hora atrás</td><td class="px-4 py-3">8.5s</td><td class="px-4 py-3"><button class="text-indigo-600 hover:underline text-sm">Ver</button></td></tr>
+                                <tr class="hover:bg-gray-50"><td class="px-4 py-3">API Criar Usuário</td><td class="px-4 py-3"><span class="px-2 py-1 text-xs bg-yellow-50 text-yellow-700 rounded-full">PENDING</span></td><td class="px-4 py-3 text-sm text-gray-500">Ontem</td><td class="px-4 py-3">—</td><td class="px-4 py-3"><button class="text-indigo-600 hover:underline text-sm">Ver</button></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ABA 4: DEVICES -->
+        <section id="panel-devices" class="tab-panel hidden">
+            <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <h2 class="text-2xl font-bold text-gray-900">Devices Conectados</h2>
+                <button onclick="refreshDevices()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    Atualizar
+                </button>
+            </div>
+
+            <div class="grid gap-4" id="devices-grid">
+                <div class="bg-white rounded-xl border border-gray-200 p-6 flex items-center gap-6">
+                    <div class="w-20 h-32 bg-gray-100 rounded-xl flex items-center justify-center">
+                        <svg class="w-10 h-10 text-gray-400" fill="currentColor" viewBox="0 0 20 20"><path d="M8.433 7.418c-.155-.103-.346-.196-.548-.27a21.68 21.68 0 013.244-3.672c.096-.054.186-.097.27-.123a20.108 20.108 0 013.527 0c.083.026.173.069.27.123a21.68 21.68 0 013.244 3.672c-.202.074-.393.167-.548.27a2.105 2.105 0 01-.43.885 2.862 2.862 0 01-.014.772V17a.75.75 0 01-.75.75H4.75a.75.75 0 01-.75-.75v-7.53a2.862 2.862 0 01-.014-.772 2.105 2.105 0 01-.43-.885z"/><path d="M13.75 11a.75.75 0 01.75-.75h2.5a.75.75 0 010 1.5h-2.5a.75.75 0 01-.75-.75z"/></svg>
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-2">
+                            <h3 class="text-lg font-semibold text-gray-900">emulator-5554</h3>
+                            <span class="px-2 py-1 text-xs bg-green-50 text-green-700 rounded-full flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span>
+                                Online
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4 text-sm text-gray-600">
+                            <div><span class="font-medium text-gray-900">Modelo:</span> Pixel 7</div>
+                            <div><span class="font-medium text-gray-900">Android:</span> 14 (API 34)</div>
+                            <div><span class="font-medium text-gray-900">Resolução:</span> 1080x2400</div>
+                            <div><span class="font-medium text-gray-900">Densidade:</span> 420 dpi</div>
+                            <div><span class="font-medium text-gray-900">ABI:</span> arm64-v8a</div>
+                            <div><span class="font-medium text-gray-900">Bateria:</span> 87%</div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm">Usar para Teste</button>
+                        <button class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-sm">Ver Logs</button>
+                        <button class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-sm">Screenshot</button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl border border-gray-200 p-6 flex items-center gap-6">
+                    <div class="w-20 h-32 bg-gray-100 rounded-xl flex items-center justify-center">
+                        <svg class="w-10 h-10 text-gray-400" fill="currentColor" viewBox="0 0 20 20"><path d="M8.433 7.418c-.155-.103-.346-.196-.548-.27a21.68 21.68 0 013.244-3.672c.096-.054.186-.097.27-.123a20.108 20.108 0 013.527 0c.083.026.173.069.27.123a21.68 21.68 0 013.244 3.672c-.202.074-.393.167-.548.27a2.105 2.105 0 01-.43.885 2.862 2.862 0 01-.014.772V17a.75.75 0 01-.75.75H4.75a.75.75 0 01-.75-.75v-7.53a2.862 2.862 0 01-.014-.772 2.105 2.105 0 01-.43-.885z"/><path d="M13.75 11a.75.75 0 01.75-.75h2.5a.75.75 0 010 1.5h-2.5a.75.75 0 01-.75-.75z"/></svg>
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-2">
+                            <h3 class="text-lg font-semibold text-gray-900">RZ8M80XXXX</h3>
+                            <span class="px-2 py-1 text-xs bg-green-50 text-green-700 rounded-full flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span>
+                                USB Connected
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4 text-sm text-gray-600">
+                            <div><span class="font-medium text-gray-900">Modelo:</span> Galaxy S23</div>
+                            <div><span class="font-medium text-gray-900">Android:</span> 13 (API 33)</div>
+                            <div><span class="font-medium text-gray-900">Resolução:</span> 1080x2340</div>
+                            <div><span class="font-medium text-gray-900">Densidade:</span> 425 dpi</div>
+                            <div><span class="font-medium text-gray-900">ABI:</span> arm64-v8a</div>
+                            <div><span class="font-medium text-gray-900">Bateria:</span> 92%</div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm">Usar para Teste</button>
+                        <button class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-sm">Ver Logs</button>
+                        <button class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-sm">Screenshot</button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl border border-gray-200 p-6 flex items-center gap-6">
+                    <div class="w-20 h-32 bg-gray-100 rounded-xl flex items-center justify-center">
+                        <svg class="w-10 h-10 text-gray-400" fill="currentColor" viewBox="0 0 20 20"><path d="M3.707 2.293a1 1 0 00-1.414 1.414l14 14a1 1 0 001.414-1.414l-1.473-1.473a9 9 0 00-12.728-12.728l-1.473-1.473zM14.707 8.293a1 1 0 00-1.414-1.414l-6.364 6.364a1 1 0 000 1.414l4.268 4.268a1 1 0 001.414 0l6.364-6.364a1 1 0 000-1.414l-4.268-4.268z"/></svg>
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-2">
+                            <h3 class="text-lg font-semibold text-gray-900">Chromium (Web)</h3>
+                            <span class="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">Headless</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4 text-sm text-gray-600">
+                            <div><span class="font-medium text-gray-900">Engine:</span> Chromium 119</div>
+                            <div><span class="font-medium text-gray-900">Viewport:</span> 1920x1080</div>
+                            <div><span class="font-medium text-gray-900">User Agent:</span> Chrome/119...</div>
+                            <div><span class="font-medium text-gray-900">Modo:</span> Headless</div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm">Usar para Teste</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal Novo Cenário -->
+    <div id="scenario-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-gray-200 flex items-center justify-between sticky top-0 bg-white z-10">
+                <h3 class="text-xl font-bold text-gray-900">Novo Cenário de Teste</h3>
+                <button onclick="closeScenarioModal()" class="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+            </div>
+            <div class="p-6 space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nome do Cenário</label>
+                    <input type="text" placeholder="ex: Login BankingApp - Credenciais Válidas" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="grid sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Target</label>
+                        <select class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" id="modal-target">
+                            <option value="mobile">📱 Mobile</option>
+                            <option value="web">🌐 Web</option>
+                            <option value="api">🔌 API</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Framework</label>
+                        <select class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" id="modal-framework">
+                            <option value="appium">Appium Python</option>
+                            <option value="robot">Robot Framework</option>
+                            <option value="espresso">Espresso Kotlin</option>
+                            <option value="pytest-bdd">Pytest-BDD (Gherkin)</option>
+                            <option value="playwright">Playwright Python</option>
+                            <option value="rest">REST Assured (Java)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Idioma</label>
+                        <select class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            <option value="pt-BR">Português (BR)</option>
+                            <option value="en-US">English (US)</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Cenário (Gherkin)</label>
+                    <textarea id="gherkin-editor" rows="15" class="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-sm focus:ring-2 focus:ring-indigo-500" placeholder="Funcionalidade: Login no App
+  Como um usuário
+  Eu quero fazer login
+  Para acessar minha conta
+
+  Cenário: Login com credenciais válidas
+    Dado que o app está aberto
+    Quando eu preencho o campo &quot;usuário&quot; com &quot;joao.silva&quot;
+    E eu preencho o campo &quot;senha&quot; com &quot;MinhaSenh@123&quot;
+    E eu toco no botão &quot;Entrar&quot;
+    Então devo ser direcionado para a &quot;Home&quot; com o saldo &quot;R$ 12.345,67&quot;"></textarea>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-4">
+                    <h4 class="font-medium text-gray-900 mb-2">Ações Suportadas (Mobile)</h4>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
+                        <span class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded">tocar / clicar</span>
+                        <span class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded">preencher / digitar</span>
+                        <span class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded">deslizar / swipe</span>
+                        <span class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded">rolar / scroll</span>
+                        <span class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded">pressionar longo</span>
+                        <span class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded">tecla (back, home)</span>
+                        <span class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded">esperar</span>
+                        <span class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded">screenshot</span>
+                        <span class="px-2 py-1 bg-green-50 text-green-700 rounded">validar existe</span>
+                        <span class="px-2 py-1 bg-green-50 text-green-700 rounded">validar visível</span>
+                        <span class="px-2 py-1 bg-green-50 text-green-700 rounded">validar texto</span>
+                        <span class="px-2 py-1 bg-green-50 text-green-700 rounded">validar toast</span>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-3 pt-4 border-t border-gray-200">
+                    <button onclick="closeScenarioModal()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
+                    <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        Salvar Cenário
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== DATA =====
+        const scenariosData = [
+            { id: '1', name: 'Login BankingApp - Credenciais Válidas', target: 'mobile', framework: 'Appium Python', gherkin: `Funcionalidade: Login no BankingApp
+  Como um usuário do banco
+  Eu quero fazer login com credenciais válidas
+  Para acessar minha conta
+
+  Cenário: Login com credenciais válidas
+    Dado que o app BankingApp está aberto
+    Quando eu preencho o campo "usuário" com "joao.silva"
+    E eu preencho o campo "senha" com "MinhaSenh@123"
+    E eu toco no botão "Entrar"
+    Então devo ser direcionado para a "Home" da área logada com o saldo "R$ 12.345,67"`, lastRun: '2 min atrás', status: 'passed' },
+            { id: '2', name: 'Ver Saldo Conta Corrente', target: 'mobile', framework: 'Robot Framework', gherkin: `Funcionalidade: Ver Saldo
+  Cenário: Usuário logado vê saldo da conta corrente
+    Dado que estou logado no app
+    Quando eu toco no menu "Contas"
+    E eu toco em "Conta Corrente"
+    Então devo ver o saldo formatado "R$ 1.234,56"`, lastRun: '1 hora atrás', status: 'passed' },
+            { id: '3', name: 'API - Criar Usuário', target: 'api', framework: 'REST Assured (Java)', gherkin: `Funcionalidade: API Users
+  Cenário: Criar usuário com payload válido
+    Dado que a API está disponível
+    Quando faço POST /users com {"name":"João","email":"joao@test.com"}
+    Então o status deve ser 201
+    E o response deve conter "user_id"`, lastRun: 'Ontem', status: 'pending' },
+            { id: '4', name: 'Web - Checkout E-commerce', target: 'web', framework: 'Playwright Python', gherkin: `Funcionalidade: Checkout
+  Cenário: Compra completa
+    Dado que estou na home do e-commerce
+    Quando eu busco por "iPhone 15"
+    E eu clico no primeiro resultado
+    E eu adiciono ao carrinho
+    E eu vou para o checkout
+    E eu preencho dados de entrega
+    E eu confirmo o pedido
+    Então devo ver "Pedido confirmado com sucesso"`, lastRun: '3 dias atrás', status: 'failed' }
+        ];
+
+        const steps = [
+            { action: 'launch_app', desc: 'Abrindo app BankingApp', type: 'tap', duration: 1200 },
+            { action: 'input_text', desc: 'Preenchendo campo "usuário"', type: 'input', duration: 800 },
+            { action: 'input_text', desc: 'Preenchendo campo "senha"', type: 'input', duration: 800 },
+            { action: 'tap', desc: 'Tocando no botão "Entrar"', type: 'tap', duration: 500 },
+            { action: 'wait', desc: 'Aguardando carregamento da Home', type: 'wait', duration: 1500 },
+            { action: 'assert', desc: 'Validando saldo "R$ 12.345,67"', type: 'assert', duration: 300 }
+        ];
+
+        // ===== INIT =====
+        document.addEventListener('DOMContentLoaded', () => {
+            renderScenariosTable();
+            initCharts();
+            updateStartButton();
+        });
+
+        // ===== TABS =====
+        function switchTab(tabName) {
+            document.querySelectorAll('[data-tab]').forEach(t => {
+                t.classList.remove('tab-active');
+                t.classList.add('tab-inactive');
+            });
+            document.querySelector(`[data-tab="${tabName}"]`).classList.remove('tab-inactive');
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('tab-active');
+
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`panel-${tabName}`).classList.remove('hidden');
+        }
+
+        // ===== SCENARIOS TABLE =====
+        function renderScenariosTable() {
+            const tbody = document.getElementById('scenarios-tbody');
+            const targetIcons = { mobile: '📱', web: '🌐', api: '🔌' };
+            const statusBadges = { passed: 'bg-green-50 text-green-700', failed: 'bg-red-50 text-red-700', pending: 'bg-yellow-50 text-yellow-700' };
+
+            tbody.innerHTML = scenariosData.map(s => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-4">
+                        <div class="font-medium text-gray-900">${s.name}</div>
+                        <div class="text-sm text-gray-500 mt-1 max-w-xs truncate">${s.gherkin.split('\n')[3] || ''}</div>
+                        <div class="flex gap-2 mt-2">
+                            <span class="px-2 py-0.5 text-xs bg-indigo-100 text-indigo-700 rounded">${targetIcons[s.target]} ${s.target}</span>
+                            <span class="px-2 py-0.5 text-xs bg-green-100 text-green-700 rounded">gherkin</span>
+                            <span class="px-2 py-0.5 text-xs bg-purple-100 text-purple-700 rounded">pt-BR</span>
+                        </div>
+                    </td>
+                    <td class="px-4 py-4">
+                        <span class="inline-flex items-center gap-1 px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">${targetIcons[s.target]} ${s.target.charAt(0).toUpperCase() + s.target.slice(1)}</span>
+                    </td>
+                    <td class="px-4 py-4"><span class="px-2 py-1 text-xs bg-gray-100 text-gray-700 rounded">${s.framework}</span></td>
+                    <td class="px-4 py-4 text-sm text-gray-500">${s.lastRun}</td>
+                    <td class="px-4 py-4"><span class="inline-flex items-center gap-1 px-2 py-1 text-xs ${statusBadges[s.status]} rounded-full"><span class="w-1.5 h-1.5 rounded-full ${s.status === 'passed' ? 'bg-green-500' : s.status === 'failed' ? 'bg-red-500' : 'bg-yellow-500'}"></span> ${s.status.toUpperCase()}</span></td>
+                    <td class="px-4 py-4">
+                        <div class="flex items-center gap-2">
+                            <button onclick="loadScenarioForExecution('${s.id}')" class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition" title="Executar"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></button>
+                            <button class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition" title="Editar"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
+                            <button class="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="Excluir"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function loadScenarioForExecution(id) {
+            const s = scenariosData.find(x => x.id === id);
+            if (!s) return;
+            document.getElementById('scenario-select').value = id;
+            onScenarioChange();
+            switchTab('execution');
+        }
+
+        // ===== SCENARIO SELECT =====
+        function onScenarioChange() {
+            const val = document.getElementById('scenario-select').value;
+            const preview = document.getElementById('scenario-preview');
+            const text = document.getElementById('scenario-text');
+            const execName = document.getElementById('exec-scenario-name');
+            const execInfo = document.getElementById('exec-device-info');
+
+            if (val && scenariosData.find(s => s.id === val)) {
+                const s = scenariosData.find(x => x.id === val);
+                text.textContent = s.gherkin;
+                preview.classList.remove('hidden');
+                execName.textContent = s.name;
+                execInfo.textContent = `Device: — | Framework: ${s.framework} | Target: ${s.target}`;
+            } else {
+                preview.classList.add('hidden');
+                execName.textContent = 'Selecione um cenário para começar';
+                execInfo.textContent = 'Device: — | Framework: —';
+            }
+            updateStartButton();
+        }
+
+        // ===== DEVICE SELECTION =====
+        function selectDevice(card) {
+            document.querySelectorAll('.device-card').forEach(c => {
+                c.classList.remove('selected', 'border-indigo-500');
+                c.classList.add('border-gray-200');
+                c.querySelector('input[type="radio"]').checked = false;
+            });
+            card.classList.add('selected', 'border-indigo-500');
+            card.classList.remove('border-gray-200');
+            card.querySelector('input[type="radio"]').checked = true;
+            updateStartButton();
+        }
+
+        // ===== START BUTTON =====
+        function updateStartButton() {
+            const btn = document.getElementById('btn-start-execution');
+            const hasScenario = document.getElementById('scenario-select').value !== '';
+            const hasDevice = document.querySelector('.device-card.selected') !== null;
+            btn.disabled = !(hasScenario && hasDevice);
+        }
+
+        // ===== EXECUTION SIMULATION =====
+        let currentStep = 0;
+        let executionStartTime = 0;
+
+        const logContainer = document.getElementById('execution-logs');
+        const screenshotsGrid = document.getElementById('screenshots-grid');
+        const screenshotCount = document.getElementById('screenshot-count');
+
+        function addLog(message, type = 'info') {
+            const time = new Date().toLocaleTimeString();
+            const line = document.createElement('div');
+            line.className = `log-line log-${type}`;
+            line.innerHTML = `<span class="text-gray-500">[${time}]</span> <span class="text-gray-300">></span> ${message}`;
+            logContainer.appendChild(line);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        function addScreenshot(stepName) {
+            const div = document.createElement('div');
+            div.className = 'relative aspect-video bg-gray-800 rounded-lg overflow-hidden border border-gray-700';
+            div.innerHTML = `
+                <div class="absolute inset-0 flex items-center justify-center text-gray-500">
+                    <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20"><path d="M4 4a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4zm12 12H4V6h12v12z"/></svg>
+                </div>
+                <div class="absolute bottom-0 left-0 right-0 bg-black/70 text-white text-xs p-2">${stepName}</div>
+            `;
+            screenshotsGrid.appendChild(div);
+            screenshotCount.textContent = `${screenshotsGrid.children.length} capturas`;
+        }
+
+        function clearLogs() {
+            logContainer.innerHTML = '';
+        }
+
+        function startExecution() {
+            const val = document.getElementById('scenario-select').value;
+            if (!val || !scenariosData.find(s => s.id === val)) return;
+
+            const s = scenariosData.find(x => x.id === val);
+            currentStep = 0;
+            executionStartTime = Date.now();
+
+            // UI State
+            document.getElementById('execution-header').classList.add('hidden');
+            document.getElementById('execution-progress').classList.remove('hidden');
+            document.getElementById('screenshots-panel').classList.remove('hidden');
+            document.getElementById('btn-start-execution').disabled = true;
+            document.getElementById('btn-start-execution').innerHTML = `
+                <svg class="animate-spin -ml-1 mr-2 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Executando...
+            `;
+
+            // Clear
+            logContainer.innerHTML = '';
+            screenshotsGrid.innerHTML = '';
+            screenshotCount.textContent = '0 capturas';
+
+            addLog(`Iniciando execução: ${s.name}`, 'info');
+            addLog(`Target: ${s.target} | Framework: ${s.framework}`, 'info');
+            addLog(`Device: ${document.querySelector('.device-card.selected').dataset.device}`, 'info');
+            addLog(`---`, 'info');
+
+            runNextStep();
+        }
+
+        function runNextStep() {
+            if (currentStep >= steps.length) {
+                finishExecution(true);
+                return;
+            }
+
+            const step = steps[currentStep];
+            const progress = ((currentStep) / steps.length) * 100;
+
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+            document.getElementById('progress-percent').textContent = `${Math.round(progress)}%`;
+            document.getElementById('progress-step-name').textContent = step.action.toUpperCase();
+            document.getElementById('progress-step-desc').textContent = step.desc;
+            document.getElementById('progress-current').textContent = `Passo ${currentStep + 1}`;
+            document.getElementById('progress-total').textContent = `de ${steps.length}`;
+
+            const elapsed = Math.floor((Date.now() - executionStartTime) / 1000);
+            const mins = Math.floor(elapsed / 60).toString().padStart(2, '0');
+            const secs = (elapsed % 60).toString().padStart(2, '0');
+            document.getElementById('progress-timer').textContent = `${mins}:${secs}`;
+
+            addLog(`${step.desc}...`, 'info');
+
+            setTimeout(() => {
+                addLog(`${step.desc} ✓`, 'success');
+
+                if (['tap', 'input', 'assert'].includes(step.type)) {
+                    addScreenshot(`Passo ${currentStep + 1}: ${step.desc}`);
+                }
+
+                currentStep++;
+                runNextStep();
+            }, step.duration);
+        }
+
+        function finishExecution(success) {
+            const elapsed = Math.floor((Date.now() - executionStartTime) / 1000);
+            const mins = Math.floor(elapsed / 60).toString().padStart(2, '0');
+            const secs = (elapsed % 60).toString().padStart(2, '0');
+
+            document.getElementById('progress-bar').style.width = '100%';
+            document.getElementById('progress-percent').textContent = '100%';
+            document.getElementById('progress-step-name').textContent = success ? 'CONCLUÍDO' : 'FALHOU';
+            document.getElementById('progress-timer').textContent = `${mins}:${secs}`;
+
+            if (success) {
+                addLog(`---`, 'info');
+                addLog(`✅ Execução concluída com sucesso em ${mins}:${secs}`, 'success');
+                addLog(`📊 Relatório gerado: report.html`, 'info');
+                addLog(`📈 Dashboard atualizado`, 'info');
+            } else {
+                addLog(`❌ Execução falhou`, 'error');
+            }
+
+            setTimeout(() => {
+                document.getElementById('btn-start-execution').disabled = false;
+                document.getElementById('btn-start-execution').innerHTML = `
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Executar Novamente
+                `;
+            }, 1000);
+        }
+
+        // ===== CHARTS =====
+        function initCharts() {
+            new Chart(document.getElementById('trend-chart').getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: Array.from({length: 30}, (_, i) => `Dia ${i+1}`),
+                    datasets: [{
+                        label: 'Taxa de Sucesso (%)',
+                        data: [85, 88, 90, 87, 92, 91, 93, 89, 94, 92, 95, 93, 96, 94, 97, 95, 98, 96, 97, 95, 96, 94, 97, 96, 98, 97, 98, 99, 98, 99],
+                        borderColor: '#22c55e',
+                        backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { min: 70, max: 100, grid: { color: '#f0f0f0' } }, x: { grid: { display: false } } }
+                }
+            });
+
+            new Chart(document.getElementById('duration-chart').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
+                    datasets: [{
+                        label: 'Duração Média (s)',
+                        data: [4.2, 3.8, 4.5, 4.1, 3.9, 4.3, 4.0],
+                        backgroundColor: '#6366f1',
+                        borderRadius: 6,
+                        maxBarThickness: 40
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, grid: { color: '#f0f0f0' } }, x: { grid: { display: false } } }
+                }
+            });
+        }
+
+        // ===== MODAL =====
+        function openScenarioModal() {
+            document.getElementById('scenario-modal').classList.remove('hidden');
+            document.getElementById('scenario-modal').classList.add('flex');
+        }
+        function closeScenarioModal() {
+            document.getElementById('scenario-modal').classList.add('hidden');
+            document.getElementById('scenario-modal').classList.remove('flex');
+        }
+
+        // Close modal on overlay click
+        document.getElementById('scenario-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'scenario-modal') closeScenarioModal();
+        });
+
+        // ===== REFRESH DEVICES =====
+        function refreshDevices() {
+            addLog('Atualizando lista de devices...', 'info');
+            setTimeout(() => {
+                addLog('2 devices Android detectados', 'success');
+                addLog('1 Chromium headless disponível', 'success');
+                addLog('1 API localhost configurada', 'success');
+            }, 500);
+        }
+    </script>
+</body>
+</html>

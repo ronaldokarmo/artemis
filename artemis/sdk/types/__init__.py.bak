@@ -1,0 +1,378 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Core type definitions for ARTEMIS SDK."""
+
+from enum import Enum
+from typing import Any, Dict, List, Optional, Union
+from pydantic import BaseModel, Field
+
+__all__ = [
+    "ActionType",
+    "AssertionType",
+    "LocatorStrategy",
+    "DevicePlatform",
+    "TargetFramework",
+    "ExecutionStatus",
+    "ElementLocator",
+    "ActionParams",
+    "Assertion",
+    "TestStep",
+    "DeviceConfig",
+    "ExecutionConfig",
+    "TestSpec",
+    "TestExecutionResult",
+    "StepResult",
+    "DashboardConfig",
+]
+
+
+class ActionType(str, Enum):
+    """Supported action types for test steps."""
+
+    # Mobile actions
+    TAP = "tap"
+    LONG_PRESS = "long_press"
+    SWIPE = "swipe"
+    SCROLL = "scroll"
+    INPUT_TEXT = "input_text"
+    CLEAR_TEXT = "clear_text"
+    PRESS_KEY = "press_key"
+    LAUNCH_APP = "launch_app"
+    CLOSE_APP = "close_app"
+    WAIT = "wait"
+    ASSERT = "assert"
+    TAKE_SCREENSHOT = "take_screenshot"
+    BACK = "back"
+    HOME = "home"
+    RECENTS = "recents"
+    ROTATE = "rotate"
+    OPEN_NOTIFICATIONS = "open_notifications"
+    OPEN_QUICK_SETTINGS = "open_quick_settings"
+
+    # Web actions (Playwright)
+    NAVIGATE = "navigate"
+    RELOAD = "reload"
+    GO_BACK = "go_back"
+    GO_FORWARD = "go_forward"
+    HOVER = "hover"
+    SELECT = "select"
+    CHECK = "check"
+    UNCHECK = "uncheck"
+    DOUBLE_CLICK = "double_click"
+    RIGHT_CLICK = "right_click"
+
+    # API actions (Playwright / REST Assured)
+    HTTP_GET = "http_get"
+    HTTP_POST = "http_post"
+    HTTP_PUT = "http_put"
+    HTTP_PATCH = "http_patch"
+    HTTP_DELETE = "http_delete"
+    SET_HEADER = "set_header"
+    SET_QUERY_PARAM = "set_query_param"
+    SET_AUTH = "set_auth"
+
+
+class AssertionType(str, Enum):
+    """Supported assertion types."""
+
+    # Mobile / Element assertions
+    ELEMENT_EXISTS = "element_exists"
+    ELEMENT_NOT_EXISTS = "element_not_exists"
+    ELEMENT_VISIBLE = "element_visible"
+    ELEMENT_NOT_VISIBLE = "element_not_visible"
+    ELEMENT_ENABLED = "element_enabled"
+    ELEMENT_DISABLED = "element_disabled"
+    ELEMENT_TEXT_EQUALS = "element_text_equals"
+    ELEMENT_TEXT_CONTAINS = "element_text_contains"
+    ELEMENT_TEXT_MATCHES = "element_text_matches"
+    ELEMENT_CHECKED = "element_checked"
+    ELEMENT_NOT_CHECKED = "element_not_checked"
+    ELEMENT_FOCUSED = "element_focused"
+    ELEMENT_SELECTED = "element_selected"
+    ELEMENT_HAS_ATTRIBUTE = "element_has_attribute"
+    TOAST_SHOWN = "toast_shown"
+    TOAST_NOT_SHOWN = "toast_not_shown"
+    ACTIVITY_LAUNCHED = "activity_launched"
+    APP_IN_FOREGROUND = "app_in_foreground"
+    APP_NOT_IN_FOREGROUND = "app_not_in_foreground"
+    SCREEN_MATCHES = "screen_matches"
+
+    # Web assertions (Playwright)
+    PAGE_URL_EQUALS = "page_url_equals"
+    PAGE_URL_CONTAINS = "page_url_contains"
+    PAGE_TITLE_EQUALS = "page_title_equals"
+    WEB_ELEMENT_HAS_ATTRIBUTE = "web_element_has_attribute"
+
+    # API assertions (Playwright / REST Assured)
+    STATUS_CODE_EQUALS = "status_code_equals"
+    STATUS_CODE_IN_RANGE = "status_code_in_range"
+    RESPONSE_BODY_EQUALS = "response_body_equals"
+    RESPONSE_BODY_CONTAINS = "response_body_contains"
+    JSON_PATH_EQUALS = "json_path_equals"
+    JSON_PATH_EXISTS = "json_path_exists"
+    JSON_PATH_NOT_EXISTS = "json_path_not_exists"
+    HEADER_EXISTS = "header_exists"
+    HEADER_EQUALS = "header_equals"
+    RESPONSE_TIME_LESS_THAN = "response_time_less_than"
+    CONTENT_TYPE_EQUALS = "content_type_equals"
+
+
+class LocatorStrategy(str, Enum):
+    """Element locator strategies."""
+
+    RESOURCE_ID = "resource_id"
+    TEXT = "text"
+    CONTENT_DESC = "content_desc"
+    CLASS_NAME = "class_name"
+    XPATH = "xpath"
+    OCR = "ocr"
+    IMAGE_TEMPLATE = "image_template"
+    COORDINATES = "coordinates"
+    AI_DESCRIPTION = "ai_description"
+    CSS_SELECTOR = "css_selector"
+    ROLE = "role"
+    TEST_ID = "test_id"
+
+
+class DevicePlatform(str, Enum):
+    """Target device platforms."""
+
+    ANDROID = "android"
+    IOS = "ios"
+    WEB = "web"
+
+
+class TargetFramework(str, Enum):
+    """Supported test generation frameworks."""
+
+    APPIUM_PYTHON = "appium_python"
+    ROBOT_FRAMEWORK = "robot_framework"
+    ESPRESSO_KOTLIN = "espresso_kotlin"
+    PYTEST_BDD = "pytest_bdd"
+    PLAYWRIGHT_PYTHON = "playwright_python"
+    REST_ASSURED_JAVA = "rest_assured_java"
+
+
+class ExecutionStatus(str, Enum):
+    """Test execution status."""
+
+    PASSED = "passed"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+    ERROR = "error"
+    RUNNING = "running"
+    PENDING = "pending"
+
+
+class ElementLocator(BaseModel):
+    """Element locator definition."""
+
+    strategy: LocatorStrategy = Field(..., description="Locator strategy")
+    value: str = Field(..., description="Locator value")
+    description: Optional[str] = Field(None, description="Human-readable description")
+    index: int = Field(0, description="Element index if multiple matches")
+
+    def to_dict(self) -> Dict[str, Any]:
+        return self.model_dump(exclude_none=True)
+
+    @classmethod
+    def from_string(cls, locator_str: str) -> "ElementLocator":
+        """Parse locator from string format: strategy:value."""
+        if ":" in locator_str:
+            strategy_str, value = locator_str.split(":", 1)
+            try:
+                strategy = LocatorStrategy(strategy_str)
+            except ValueError:
+                strategy = LocatorStrategy.AI_DESCRIPTION
+                value = locator_str
+        else:
+            strategy = LocatorStrategy.AI_DESCRIPTION
+            value = locator_str
+        return cls(strategy=strategy, value=value)
+
+
+class ActionParams(BaseModel):
+    """Parameters for test actions."""
+
+    locator: Optional[ElementLocator] = Field(None, description="Element locator")
+    text: Optional[str] = Field(None, description="Text for input actions")
+    keycode: Optional[str] = Field(None, description="Android keycode for press_key")
+    direction: Optional[str] = Field(None, description="Direction for swipe/scroll")
+    distance: Optional[int] = Field(None, description="Distance for swipe")
+    duration: Optional[int] = Field(None, description="Duration for long_press/wait")
+    url: Optional[str] = Field(None, description="URL for navigate")
+    package: Optional[str] = Field(None, description="Package name for launch_app")
+    activity: Optional[str] = Field(None, description="Activity name for launch_app")
+    orientation: Optional[str] = Field(None, description="Orientation for rotate")
+    name: Optional[str] = Field(None, description="Screenshot name")
+    value: Optional[str] = Field(None, description="Value for select/check")
+    endpoint: Optional[str] = Field(None, description="API endpoint")
+    body: Optional[Dict[str, Any]] = Field(None, description="Request body")
+    headers: Optional[Dict[str, str]] = Field(None, description="Request headers")
+    query_params: Optional[Dict[str, str]] = Field(None, description="Query parameters")
+    auth_type: Optional[str] = Field(None, description="Auth type")
+    token: Optional[str] = Field(None, description="Auth token")
+    username: Optional[str] = Field(None, description="Username for auth")
+    password: Optional[str] = Field(None, description="Password for auth")
+
+    model_config = {"extra": "allow"}
+
+
+class Assertion(BaseModel):
+    """Test assertion definition."""
+
+    type: AssertionType = Field(..., description="Assertion type")
+    locator: Optional[ElementLocator] = Field(None, description="Element locator for element assertions")
+    expected: Optional[str] = Field(None, description="Expected value")
+    actual: Optional[str] = Field(None, description="Actual value (filled after execution)")
+    passed: Optional[bool] = Field(None, description="Whether assertion passed")
+    error: Optional[str] = Field(None, description="Error message if failed")
+
+    model_config = {"extra": "allow"}
+
+
+class TestStep(BaseModel):
+    """Single test step."""
+
+    id: str = Field(..., description="Unique step ID")
+    description: str = Field(..., description="Human-readable description")
+    action: ActionType = Field(..., description="Action type")
+    params: ActionParams = Field(default_factory=ActionParams, description="Action parameters")
+    assertions: List[Assertion] = Field(default_factory=list, description="Assertions for this step")
+    order: int = Field(0, description="Step execution order")
+    optional: bool = Field(False, description="Whether step is optional")
+    continue_on_failure: bool = Field(False, description="Continue on assertion failure")
+
+    def to_dict(self) -> Dict[str, Any]:
+        return self.model_dump(exclude_none=True)
+
+
+class DeviceConfig(BaseModel):
+    """Device configuration for test execution."""
+
+    platform: DevicePlatform = Field(DevicePlatform.ANDROID, description="Target platform")
+    device_name: str = Field("Android Device", description="Device display name")
+    device_serial: Optional[str] = Field(None, description="ADB device serial")
+    app_package: Optional[str] = Field(None, description="App package name")
+    app_activity: Optional[str] = Field(None, description="App activity name")
+
+    # Web-specific fields
+    browser: Optional[str] = Field(None, description="Browser for web tests (chromium, firefox, webkit)")
+    headless: bool = Field(True, description="Run browser in headless mode")
+    base_url: Optional[str] = Field(None, description="Base URL for web tests")
+    viewport_width: int = Field(1280, description="Viewport width")
+    viewport_height: int = Field(720, description="Viewport height")
+
+    # Common fields
+    timeout: int = Field(30, description="Default timeout in seconds")
+    locale: str = Field("pt-BR", description="Device locale")
+    timezone: str = Field("America/Sao_Paulo", description="Device timezone")
+
+    model_config = {"extra": "allow"}
+
+
+class ExecutionConfig(BaseModel):
+    """Test execution configuration."""
+
+    timeout: int = Field(120, description="Total test timeout in seconds")
+    step_timeout: int = Field(30, description="Per-step timeout in seconds")
+    screenshot_on_step: bool = Field(True, description="Capture screenshot on each step")
+    screenshot_on_failure: bool = Field(True, description="Capture screenshot on failure")
+    video_recording: bool = Field(False, description="Record video of test execution")
+    video_dir: Optional[str] = Field(None, description="Video output directory")
+    retry_count: int = Field(0, description="Number of retries on failure")
+    retry_delay: int = Field(2, description="Delay between retries in seconds")
+    continue_on_failure: bool = Field(False, description="Continue test on step failure")
+    max_steps: Optional[int] = Field(None, description="Maximum steps to execute")
+
+    model_config = {"extra": "allow"}
+
+
+class TestSpec(BaseModel):
+    """Complete test specification."""
+
+    id: str = Field(..., description="Unique test spec ID")
+    name: str = Field(..., description="Test name")
+    description: str = Field("", description="Test description")
+    steps: List[TestStep] = Field(default_factory=list, description="Test steps")
+    device_config: DeviceConfig = Field(default_factory=DeviceConfig, description="Device configuration")
+    execution_config: ExecutionConfig = Field(default_factory=ExecutionConfig, description="Execution configuration")
+    tags: List[str] = Field(default_factory=list, description="Test tags")
+    metadata: Dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
+    created_at: Optional[str] = Field(None, description="Creation timestamp")
+    updated_at: Optional[str] = Field(None, description="Last update timestamp")
+
+    def to_dict(self) -> Dict[str, Any]:
+        return self.model_dump(exclude_none=True)
+
+    def model_dump_json(self, **kwargs) -> str:
+        return super().model_dump_json(**kwargs)
+
+
+class StepResult(BaseModel):
+    """Result of a single test step execution."""
+
+    step_id: str = Field(..., description="Step ID")
+    step_description: str = Field(..., description="Step description")
+    action: str = Field(..., description="Action type")
+    status: ExecutionStatus = Field(..., description="Step status")
+    duration_ms: float = Field(0, description="Execution duration in milliseconds")
+    started_at: Optional[str] = Field(None, description="Start timestamp")
+    completed_at: Optional[str] = Field(None, description="Completion timestamp")
+    assertions: List[Assertion] = Field(default_factory=list, description="Assertion results")
+    error: Optional[str] = Field(None, description="Error message if failed")
+    screenshot_path: Optional[str] = Field(None, description="Screenshot path")
+    output: Optional[str] = Field(None, description="Step output")
+
+    def to_dict(self) -> Dict[str, Any]:
+        return self.model_dump(exclude_none=True)
+
+
+class TestExecutionResult(BaseModel):
+    """Complete test execution result."""
+
+    test_spec_id: str = Field(..., description="Test spec ID")
+    test_name: str = Field(..., description="Test name")
+    status: ExecutionStatus = Field(..., description="Overall status")
+    duration_ms: float = Field(0, description="Total duration in milliseconds")
+    total_steps: int = Field(0, description="Total steps")
+    passed_steps: int = Field(0, description="Passed steps")
+    failed_steps: int = Field(0, description="Failed steps")
+    skipped_steps: int = Field(0, description="Skipped steps")
+    success_rate: float = Field(0.0, description="Success rate (0-1)")
+    step_results: List[StepResult] = Field(default_factory=list, description="Step results")
+    error: Optional[str] = Field(None, description="Overall error message")
+    report_path: Optional[str] = Field(None, description="HTML report path")
+    video_path: Optional[str] = Field(None, description="Video path")
+    started_at: Optional[str] = Field(None, description="Start timestamp")
+    completed_at: Optional[str] = Field(None, description="Completion timestamp")
+    device_serial: Optional[str] = Field(None, description="Device serial used")
+
+    def to_dict(self) -> Dict[str, Any]:
+        return self.model_dump(exclude_none=True)
+
+
+class DashboardConfig(BaseModel):
+    """Dashboard configuration."""
+
+    title: str = Field("ARTEMIS - Test Results", description="Dashboard title")
+    results_dir: str = Field(..., description="Results directory")
+    output_dir: str = Field(..., description="Output directory")
+    trend_days: int = Field(30, description="Days of trend data")
+    max_runs_displayed: int = Field(50, description="Max runs in table")
+    auto_refresh_seconds: Optional[int] = Field(None, description="Auto-refresh interval")
+    theme: str = Field("auto", description="Theme: light, dark, auto")
+
+    model_config = {"extra": "allow"}
